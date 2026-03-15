@@ -1,0 +1,7 @@
+# ROS 2 ignore folders
+build/
+install/
+log/
+
+# VS Code details (optionnel mais recommandé)
+.vscode/
