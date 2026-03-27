@@ -9,6 +9,10 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(urdf REQUIRED)
 
 # Tell the compiler where to find the .hpp headers
 include_directories(include)
@@ -19,7 +23,7 @@ add_executable(motor_controller_node src/motor_controller.cpp)
 
 # Link the ROS 2 dependencies to this executable
 ament_target_dependencies(teleop_node rclcpp geometry_msgs)
-ament_target_dependencies(motor_controller_node rclcpp geometry_msgs)
+ament_target_dependencies(motor_controller_node rclcpp geometry_msgs sensor_msgs tf2 tf2_ros urdf)
 
 # Install rule: tell ROS 2 where to put the final executable
 install(TARGETS

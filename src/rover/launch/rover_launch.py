@@ -30,7 +30,8 @@ def generate_launch_description():
             package='rover',
             executable='motor_controller_node',
             name='motor_controller_node',
-            output='screen'
+            output='screen',
+            parameters=[{'robot_description': robot_description_content}]
         ),
 
         # --- The 3D Visualization Nodes ---
@@ -49,12 +50,12 @@ def generate_launch_description():
             executable='rviz2',
             name='rviz2',
             output='screen'
-        ),
-
-        # Publish default angles for moving joints
-        Node(
-            package='joint_state_publisher_gui',
-            executable='joint_state_publisher_gui',
-            name='joint_state_publisher_gui'
         )
+
+        # # Publish default angles for moving joints
+        # Node(
+        #     package='joint_state_publisher_gui',
+        #     executable='joint_state_publisher_gui',
+        #     name='joint_state_publisher_gui'
+        # )
     ])
