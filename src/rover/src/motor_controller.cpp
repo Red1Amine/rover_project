@@ -1,10 +1,12 @@
 #include "rover/motor_controller.hpp"
 #include <urdf/model.h>
+#include <math.h>
 
 MotorControllerNode::MotorControllerNode() : Node("motor_controller_node")
 {
+    retrieve_rover_parameters();
     subscriber_ = this->create_subscription<geometry_msgs::msg::Twist>(
-        "cmd_vel", 10, std::bind(&MotorControllerNode::retrieve_velocity, this, std::placeholders::_1));
+        "cmd_vel", 10, std::bind(&MotorControllerNode::retrieve_cmd, this, std::placeholders::_1));
 
     RCLCPP_INFO(this->get_logger(), "MotorControllerNode node started !");
 
@@ -13,13 +15,12 @@ MotorControllerNode::MotorControllerNode() : Node("motor_controller_node")
     tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this); // ca sert a quoi de mettre *this?
 };
 
-void MotorControllerNode::retrieve_velocity(const geometry_msgs::msg::Twist &msg)
+void MotorControllerNode::retrieve_cmd(const geometry_msgs::msg::Twist &msg)
 {
-    velocity_ = msg;
-    RCLCPP_INFO(this->get_logger(), "Command received: Move forward at %f m/s", velocity_.linear.x);
+    cmd_ = msg;
 }
 
-void MotorControllerNode::retieve_rover_parameters()
+void MotorControllerNode::retrieve_rover_parameters()
 {
     // 1. Récupérer le texte de l'URDF depuis le Launch file
     this->declare_parameter<std::string>("robot_description", "");
@@ -59,9 +60,30 @@ void MotorControllerNode::retieve_rover_parameters()
 
 void MotorControllerNode::cmd_callback()
 {
-    double angular_velocity_rads = sqrt(pow(velocity_.linear.x, 2) + pow(velocity_.linear.y, 2)) / 0.05; //0.05m is the radius wheel
-    double delta_angle_rad = angular_velocity_rads * time_step_s.count();
+    double velocity_ms = cmd_.linear.x;
+    double delta_rad = cmd_.angular.z;
+    double dt_s = time_step_s.count();
 
+    double right_velocity_ms = velocity_ms * (cos(delta_rad) + sin(delta_rad));
+    double left_velocity_ms = velocity_ms * (cos(delta_rad) - sin(delta_rad));
+
+    double delta_right_wheel_angle_rad = right_velocity_ms * dt_s / wheel_radius_;
+    double delta_left_wheel_angle_rad = left_velocity_ms * dt_s / wheel_radius_;
+
+    update_wheel_angles(delta_right_wheel_angle_rad, delta_left_wheel_angle_rad);
+
+    double actual_velocity_ms = (right_velocity_ms + left_velocity_ms) / 2.0;
+    double actual_omega_rad = (right_velocity_ms - left_velocity_ms) / distance_wheels_;
+
+    theta_ += actual_omega_rad * dt_s;
+    x_ += actual_velocity_ms * cos(theta_) * dt_s;
+    y_ += actual_velocity_ms * sin(theta_) * dt_s;
+
+    manage_broadcaste();
+}
+
+void MotorControllerNode::update_wheel_angles(const double right_angle, const double left_angle)
+{
     auto msg = sensor_msgs::msg::JointState();
     msg.header.stamp = this->now();
     msg.name = 
@@ -72,10 +94,10 @@ void MotorControllerNode::cmd_callback()
             "back_left_wheel_joint"
         };
 
-    wheel_angles["front_right_wheel_joint"] += delta_angle_rad;
-    wheel_angles["front_left_wheel_joint"] += delta_angle_rad;
-    wheel_angles["back_right_wheel_joint"] += delta_angle_rad;
-    wheel_angles["back_left_wheel_joint"] += delta_angle_rad;
+    wheel_angles["front_right_wheel_joint"] += right_angle;
+    wheel_angles["back_right_wheel_joint"] += right_angle;
+    wheel_angles["front_left_wheel_joint"] += left_angle;
+    wheel_angles["back_left_wheel_joint"] += left_angle;
 
     msg.position = 
         {
@@ -88,8 +110,6 @@ void MotorControllerNode::cmd_callback()
     publisher_->publish(msg);
 }
 
-
-
 void MotorControllerNode::manage_broadcaste()
 {
     // 1. Créer le message
@@ -98,11 +118,11 @@ void MotorControllerNode::manage_broadcaste()
     // 2. Remplir l'en-tête (Header)
     t.header.stamp = this->now();
     t.header.frame_id = "odom";         // Le repère parent (le monde)
-    t.child_frame_id = "base_footprint"; // Le repère enfant (le robot)
+    t.child_frame_id = "chassis"; // Le repère enfant (le robot)
 
     // 3. Remplir la translation (Position X, Y, Z)
-    t.transform.translation.x = 0.0; // Ta variable x_
-    t.transform.translation.y = 0.0; // Ta variable y_
+    t.transform.translation.x = x_; // Ta variable x_
+    t.transform.translation.y = y_; // Ta variable y_
     t.transform.translation.z = 0.0; // Le robot reste collé au sol
 
     // 4. Remplir la rotation (C'est ici que la magie opère !)

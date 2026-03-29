@@ -22,7 +22,7 @@ add_executable(teleop_node src/teleop.cpp)
 add_executable(motor_controller_node src/motor_controller.cpp)
 
 # Link the ROS 2 dependencies to this executable
-ament_target_dependencies(teleop_node rclcpp geometry_msgs)
+ament_target_dependencies(teleop_node rclcpp geometry_msgs sensor_msgs)
 ament_target_dependencies(motor_controller_node rclcpp geometry_msgs sensor_msgs tf2 tf2_ros urdf)
 
 # Install rule: tell ROS 2 where to put the final executable

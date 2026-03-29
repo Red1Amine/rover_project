@@ -18,13 +18,14 @@ class MotorControllerNode : public rclcpp::Node
         MotorControllerNode();
 
     private:
-        void retrieve_velocity(const geometry_msgs::msg::Twist &msg);
+        void retrieve_cmd(const geometry_msgs::msg::Twist &msg);
         void cmd_callback();
         void manage_broadcaste();
-        void retieve_rover_parameters();
+        void retrieve_rover_parameters();
+        void update_wheel_angles(const double right_angle, const double left_angle);
 
         rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr subscriber_;
-        geometry_msgs::msg::Twist velocity_;
+        geometry_msgs::msg::Twist cmd_;
 
         rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr publisher_;
         rclcpp::TimerBase::SharedPtr timer_;
@@ -40,9 +41,9 @@ class MotorControllerNode : public rclcpp::Node
         };
 
         const std::chrono::duration<double> time_step_s = 0.05s;
-        double x_ = 0;
-        double y_ = 0;
-        double theta_ = 0;
-        double wheel_radius_ = 0;
-        double distance_wheels_ = 0;
+        double x_ = 0.0;
+        double y_ = 0.0;
+        double theta_ = 0.0;
+        double wheel_radius_ = 0.0;
+        double distance_wheels_ = 0.0;
 };

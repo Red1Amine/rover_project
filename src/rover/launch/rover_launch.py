@@ -33,6 +33,14 @@ def generate_launch_description():
             output='screen',
             parameters=[{'robot_description': robot_description_content}]
         ),
+        
+        # Launch Xbox Controller node
+        Node(
+            package='joy',
+            executable='joy_node',
+            name='joy_node',
+            output='screen'
+        ),
 
         # --- The 3D Visualization Nodes ---
         # Broadcast the robot skeleton to the ROS 2 network
@@ -51,11 +59,4 @@ def generate_launch_description():
             name='rviz2',
             output='screen'
         )
-
-        # # Publish default angles for moving joints
-        # Node(
-        #     package='joint_state_publisher_gui',
-        #     executable='joint_state_publisher_gui',
-        #     name='joint_state_publisher_gui'
-        # )
     ])
